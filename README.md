@@ -1,6 +1,8 @@
 # Appointments API (InnoAppointmentsApi)
 
-Appointments API is a backend service for clinic appointments. The solution follows the same layout as the other platform APIs. Domain endpoints are not implemented yet.
+Appointments API is a backend service for clinic appointments. The solution follows the same layout as the other platform APIs.
+
+Architecture, NuGet packages, and Docker configuration are in [AppointmentsApi/README.md](AppointmentsApi/README.md).
 
 The executable project is `AppointmentsApi/AppointmentsApi.Api`. Target framework: **.NET 10**.
 
