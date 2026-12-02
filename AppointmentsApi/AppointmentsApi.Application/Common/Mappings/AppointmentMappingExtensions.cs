@@ -1,5 +1,5 @@
 using AppointmentsApi.Application.Appointments;
-using AppointmentsApi.Application.Common.Commands.Appointments;
+using AppointmentsApi.Application.Appointments.Commands;
 using AppointmentsApi.Domain.Entities;
 using AppointmentsApi.Domain.Enum;
 

@@ -12,3 +12,5 @@ public sealed record AppointmentResponse(
     AppointmentStatus Status,
     DateTime CreatedAt,
     DateTime UpdatedAt);
+
+public sealed record CompleteAppointmentResponse(AppointmentResponse Appointment, AppointmentResultResponse Result);

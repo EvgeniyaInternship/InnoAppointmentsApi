@@ -1,8 +1,8 @@
 using AppointmentsApi.Application.Common.Behaviors;
 using AppointmentsApi.Application.Scheduling;
 using FluentValidation;
-using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using SharpGrip.FluentValidation.AutoValidation.Mvc.Extensions;
 
 namespace AppointmentsApi.Application;
 
@@ -10,11 +10,20 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
+        var assembly = typeof(DependencyInjection).Assembly;
         services.AddMediatR(configuration =>
-            configuration.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly));
-        services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
-        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
-        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+        {
+            configuration.RegisterServicesFromAssembly(assembly);
+            configuration.Lifetime = ServiceLifetime.Scoped;
+            configuration.AddOpenBehavior(typeof(TransactionBehavior<,>));
+            configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
+        });
+        services.AddValidatorsFromAssembly(assembly);
+        services.AddFluentValidationAutoValidation(configuration =>
+        {
+            configuration.EnableCustomBindingSourceAutomaticValidation = true;
+            configuration.EnableNullBindingSourceAutomaticValidation = true;
+        });
         services.AddScoped<ScheduleReader>();
         return services;
     }

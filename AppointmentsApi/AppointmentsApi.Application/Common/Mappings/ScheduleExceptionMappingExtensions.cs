@@ -1,4 +1,4 @@
-using AppointmentsApi.Application.Common.Commands.Scheduling;
+using AppointmentsApi.Application.Scheduling.Commands;
 using AppointmentsApi.Application.Scheduling.Exceptions;
 using AppointmentsApi.Domain.Entities;
 

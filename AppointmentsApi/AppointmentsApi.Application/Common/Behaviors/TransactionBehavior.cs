@@ -17,8 +17,16 @@ public sealed class TransactionBehavior<TRequest, TResponse>(IDbTransactionScope
             return await next(cancellationToken);
 
         await using var transaction = await transactionScope.BeginAsync(cancellationToken);
-        var response = await next(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return response;
+        try
+        {
+            var response = await next(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return response;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw new Exception("An error occurred while processing the transaction.");
+        }
     }
 }
