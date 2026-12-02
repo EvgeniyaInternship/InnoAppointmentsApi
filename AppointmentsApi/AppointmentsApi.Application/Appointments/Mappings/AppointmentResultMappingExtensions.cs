@@ -1,8 +1,7 @@
-using AppointmentsApi.Application.Appointments;
-using AppointmentsApi.Application.Appointments.Commands;
+using AppointmentsApi.Application.Appointments.Requests;
 using AppointmentsApi.Domain.Entities;
 
-namespace AppointmentsApi.Application.Common.Mappings;
+namespace AppointmentsApi.Application.Appointments.Mappings;
 
 public static class AppointmentResultMappingExtensions
 {

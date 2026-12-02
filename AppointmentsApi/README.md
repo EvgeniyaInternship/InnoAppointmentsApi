@@ -39,7 +39,7 @@ A caller sends one request object through `IMediator.Send`. MediatR finds the si
 
 `ICommand<TResponse>` and `IQuery<TResponse>` both extend MediatR `IRequest<TResponse>`. The transaction behavior checks the command interface. MediatR runs the last registered behavior first, so validation is registered after the transaction behavior.
 
-`AppointmentHandlers.cs` contains `AppointmentCommandHandlers` and `AppointmentQueryHandlers`. `SchedulingHandlers` implements every scheduling handler. `AppointmentValidators` and `SchedulingValidators` group one public validator per request. `AddApplication` scans the assembly for handlers and validators. Command records live under `Appointments/Commands` and `Scheduling/Commands`. Query records live under `Appointments/Queries` and `Scheduling/Queries`. Response records sit next to the feature they describe. `Mappings` holds the extension methods that copy a command onto an entity and an entity onto a response.
+`AppointmentHandlers.cs` contains `AppointmentCommandHandlers` and `AppointmentQueryHandlers`. `SchedulingHandlers.cs` contains `SchedulingCommandHandlers` and `SchedulingQueryHandlers`. `AppointmentValidators` and `SchedulingValidators` group one public validator per request. `AddApplication` scans the assembly for handlers and validators. Each area keeps `Commands.cs` and `Queries.cs` in `Requests`, and its mappers in `Mappings`. Response records sit next to the feature they describe.
 
 `ScheduleReader` loads hours, exceptions, and occupying appointments for one doctor and date. `TimeSlotCalculator` turns those into slots. A slot starts at a working-window start and steps by the service duration. `Scheduled` and `Completed` appointments occupy time. `Cancelled` and `NoShow` do not. A day off removes the day. A blocked interval is cut out. Extra hours are added. Booking and rescheduling accept a start only when it is one of those slots and does not overlap another occupying appointment for that doctor.
 
@@ -74,11 +74,8 @@ Use cases. References Domain only.
 | Folder | Contents |
 | --- | --- |
 | `Common` | `ICommand`, `IQuery`, `ValidationBehavior`, `TransactionBehavior`, `PagedResult`, `UtcTime` |
-| `Commands` | Command records for scheduling and appointments, under `Scheduling/Commands` and `Appointments/Commands` |
-| `Queries` | Query records for scheduling and appointments, under `Scheduling/Queries` and `Appointments/Queries` |
-| `Scheduling` | `SchedulingHandlers`, `SchedulingValidators`, `ScheduleReader`, working hours, exceptions, and timeslots |
-| `Appointments` | `AppointmentCommandHandlers`, `AppointmentQueryHandlers`, `AppointmentValidators`, book, reschedule, cancel, no-show, complete, and reads |
-| `Mappings` | `DoctorWorkingHoursMappingExtensions`, `ScheduleExceptionMappingExtensions`, `AppointmentMappingExtensions`, `AppointmentResultMappingExtensions` |
+| `Scheduling` | `SchedulingCommandHandlers`, `SchedulingQueryHandlers`, `SchedulingValidators`, `Requests`, `Mappings`, `ScheduleReader`, working hours, exceptions, and timeslots |
+| `Appointments` | `AppointmentCommandHandlers`, `AppointmentQueryHandlers`, `AppointmentValidators`, `Requests`, `Mappings`, book, reschedule, cancel, no-show, complete, and reads |
 
 `DependencyInjection.AddApplication` scans the assembly for MediatR handlers and FluentValidation validators, registers both pipeline behaviors, and registers `ScheduleReader`.
 

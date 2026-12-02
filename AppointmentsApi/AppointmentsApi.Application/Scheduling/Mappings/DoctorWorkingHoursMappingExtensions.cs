@@ -1,8 +1,8 @@
-using AppointmentsApi.Application.Scheduling.Commands;
+using AppointmentsApi.Application.Scheduling.Requests;
 using AppointmentsApi.Application.Scheduling.WorkingHours;
 using AppointmentsApi.Domain.Entities;
 
-namespace AppointmentsApi.Application.Common.Mappings;
+namespace AppointmentsApi.Application.Scheduling.Mappings;
 
 public static class DoctorWorkingHoursMappingExtensions
 {

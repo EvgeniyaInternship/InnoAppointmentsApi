@@ -1,5 +1,4 @@
-using AppointmentsApi.Application.Appointments.Commands;
-using AppointmentsApi.Application.Appointments.Queries;
+using AppointmentsApi.Application.Appointments.Requests;
 using FluentValidation;
 
 namespace AppointmentsApi.Application.Appointments;

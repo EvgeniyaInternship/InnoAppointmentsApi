@@ -1,6 +1,5 @@
-using AppointmentsApi.Application.Scheduling.Commands;
 using AppointmentsApi.Application.Scheduling.Exceptions;
-using AppointmentsApi.Application.Scheduling.Queries;
+using AppointmentsApi.Application.Scheduling.Requests;
 using FluentValidation;
 
 namespace AppointmentsApi.Application.Scheduling;

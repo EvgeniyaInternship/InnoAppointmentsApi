@@ -1,7 +1,6 @@
-using AppointmentsApi.Application.Appointments.Commands;
-using AppointmentsApi.Application.Appointments.Queries;
+using AppointmentsApi.Application.Appointments.Mappings;
+using AppointmentsApi.Application.Appointments.Requests;
 using AppointmentsApi.Application.Common;
-using AppointmentsApi.Application.Common.Mappings;
 using AppointmentsApi.Application.Common.Models;
 using AppointmentsApi.Application.Scheduling;
 using AppointmentsApi.Domain.Entities;

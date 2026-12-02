@@ -1,8 +1,8 @@
-using AppointmentsApi.Application.Scheduling.Commands;
 using AppointmentsApi.Application.Scheduling.Exceptions;
+using AppointmentsApi.Application.Scheduling.Requests;
 using AppointmentsApi.Domain.Entities;
 
-namespace AppointmentsApi.Application.Common.Mappings;
+namespace AppointmentsApi.Application.Scheduling.Mappings;
 
 public static class ScheduleExceptionMappingExtensions
 {
