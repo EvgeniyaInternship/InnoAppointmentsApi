@@ -1,7 +1,10 @@
+using AppointmentsApi.Api.Clients;
 using AppointmentsApi.Api.Middlewares;
 using AppointmentsApi.Api.Options;
 using AppointmentsApi.Application;
+using AppointmentsApi.Application.Scheduling;
 using AppointmentsApi.Infrastructure;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
 namespace AppointmentsApi.Api.Extensions;
@@ -12,6 +15,24 @@ public static class ServiceCollectionExtensions
     {
         services.AddInfrastructure(configuration);
         services.AddApplication();
+        services.AddFacilityApiClient(configuration);
+
+        return services;
+    }
+
+    public static IServiceCollection AddFacilityApiClient(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<FacilityApiOptions>()
+            .Bind(configuration.GetSection(FacilityApiOptions.SectionName))
+            .Validate(options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out _), "FacilityApi:BaseUrl must be an absolute URI.")
+            .ValidateOnStart();
+
+        services.AddHttpClient<IServiceCatalog, FacilityServiceCatalog>((serviceProvider, client) =>
+        {
+            var options = serviceProvider.GetRequiredService<IOptions<FacilityApiOptions>>().Value;
+            client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
 
         return services;
     }

@@ -43,7 +43,7 @@ A caller sends one request object through `IMediator.Send`. MediatR finds the si
 
 `ScheduleReader` loads hours, exceptions, and occupying appointments for one doctor and date. `TimeSlotCalculator` turns those into slots. A slot starts at a working-window start and steps by the service duration. `Scheduled` and `Completed` appointments occupy time. `Cancelled` and `NoShow` do not. A day off removes the day. A blocked interval is cut out. Extra hours are added. Booking and rescheduling accept a start only when it is one of those slots and does not overlap another occupying appointment for that doctor.
 
-Service duration and the doctor who offers the service come from Facility through `IServiceCatalog`. This solution does not register an implementation yet. `GetAvailableTimeSlots`, `BookAppointment`, and `RescheduleAppointment` cannot run until Infrastructure provides that client. The other requests use only this database.
+Service duration and the doctor who offers the service come from Facility through `IServiceCatalog`. `FacilityServiceCatalog` calls `GET /Service/{id}` and keeps the service only when it is active. `GetAvailableTimeSlots`, `BookAppointment`, and `RescheduleAppointment` use that duration. The other requests use only this database.
 
 List queries use `PageNumber` starting at 0 and `PageSize` from 1 to 100. They return `PagedResult<T>`.
 
@@ -159,13 +159,14 @@ This service is started from the shared Compose stack in `InnoInfrastructure`. C
 | `AppointmentsDb__Database` | `APPOINTMENTS_DB` from `.env` |
 | `AppointmentsDb__Username` | `APPOINTMENTS_DB_USER` from `.env` |
 | `AppointmentsDb__Password` | `APPOINTMENTS_DB_PASSWORD` from `.env` |
+| `FacilityApi__BaseUrl` | `http://facility-api:5035` |
 | `Keycloak__BaseUrl` | `KEYCLOAK_BASE_URL` from `.env` |
 | `Keycloak__Realm` | `KEYCLOAK_REALM` from `.env` |
 | `Keycloak__Audience` | `KEYCLOAK_CLIENT_ID` from `.env` |
 | `Keycloak__RequireHttpsMetadata` | `false` |
 | `Serilog__WriteTo__0__Args__databaseUrl` | MongoDB URL for `logs-db` |
 
-ASP.NET Core maps `AppointmentsDb__Host` to `AppointmentsDb:Host`. The same `.env` values set `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` on the database container. Inside the Docker network the API uses host `appointments-db` and port `5432`. The published host port is `5436`.
+ASP.NET Core maps `AppointmentsDb__Host` to `AppointmentsDb:Host`. The same `.env` values set `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` on the database container. Inside the Docker network the API uses host `appointments-db` and port `5432`. The published host port is `5436`. `FacilityApi__BaseUrl` is the Facility service used to read an active service and its duration. Inside Compose that address is `http://facility-api:5035`.
 
 `001_init.sql` is mounted into `docker-entrypoint-initdb.d` and runs when the `appointments_db_data` volume is empty.
 
