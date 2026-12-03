@@ -12,6 +12,21 @@ public sealed record GetAppointmentsQuery(
     Guid? PatientId,
     AppointmentStatus? Status,
     int PageNumber = 0,
-    int PageSize = 10) : IQuery<PagedResult<AppointmentResponse>>;
+    int PageSize = 10,
+    Guid? OwnerDoctorId = null,
+    Guid? OwnerPatientId = null) : IQuery<PagedResult<AppointmentResponse>>;
 
 public sealed record GetAppointmentResultQuery(Guid AppointmentId) : IQuery<AppointmentResultResponse>;
+
+public sealed record AppointmentListRequest(
+    Guid? DoctorId,
+    Guid? PatientId,
+    AppointmentStatus? Status,
+    int PageNumber = 0,
+    int PageSize = 10)
+{
+    public GetAppointmentsQuery ToQuery(Guid? ownerDoctorId, Guid? ownerPatientId)
+    {
+        return new GetAppointmentsQuery(DoctorId, PatientId, Status, PageNumber, PageSize, ownerDoctorId, ownerPatientId);
+    }
+}

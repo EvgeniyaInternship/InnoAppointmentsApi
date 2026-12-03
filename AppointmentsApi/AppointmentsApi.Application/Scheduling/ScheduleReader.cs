@@ -1,6 +1,7 @@
 using AppointmentsApi.Application.Scheduling.TimeSlots;
 using AppointmentsApi.Domain.Entities;
 using AppointmentsApi.Domain.Enum;
+using AppointmentsApi.Domain.Exceptions;
 using AppointmentsApi.Domain.Interfaces;
 
 namespace AppointmentsApi.Application.Scheduling;
@@ -18,11 +19,11 @@ public sealed class ScheduleReader(
     {
         var service = await serviceCatalog.GetActiveServiceAsync(serviceId, cancellationToken);
         if (service is null)
-            throw new KeyNotFoundException($"Service {serviceId} was not found.");
+            throw new NotFoundException($"Service {serviceId} was not found.");
         if (service.DoctorId != doctorId)
-            throw new InvalidOperationException("The service belongs to another doctor.");
+            throw new ConflictException("The service belongs to another doctor.");
         if (service.DurationMinutes <= 0)
-            throw new InvalidOperationException("The service duration must be greater than zero.");
+            throw new ConflictException("The service duration must be greater than zero.");
 
         return service;
     }
@@ -78,7 +79,7 @@ public sealed class ScheduleReader(
                 && ((int)appointment.Status == scheduled || (int)appointment.Status == completed),
             cancellationToken);
         if (overlaps > 0)
-            throw new InvalidOperationException("The requested time overlaps another appointment.");
+            throw new ConflictException("The requested time overlaps another appointment.");
     }
 
     private async Task<IReadOnlyList<AppointmentEntity>> LoadBusyAppointmentsAsync(

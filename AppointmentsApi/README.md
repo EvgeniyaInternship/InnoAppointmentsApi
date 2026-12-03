@@ -2,7 +2,7 @@
 
 ASP.NET Core service for a doctor's working hours, schedule exceptions, and appointments. It stores them in one PostgreSQL database.
 
-Persistence uses Dapper. Each use case is a MediatR command or query. HTTP endpoints are not implemented yet.
+Persistence uses Dapper. Each use case is a MediatR command or query. Controllers send those requests through `ISender`.
 
 Target framework: **.NET 10** (`net10.0`). Nullable reference types and implicit usings are enabled in every project.
 
@@ -30,7 +30,7 @@ Application does not reference Infrastructure. Infrastructure does not reference
 
 ## How a request runs
 
-`Program.cs` calls `AddApplication()` and `AddInfrastructure()`. There is one database. Commands and queries use the same repositories.
+`Program.cs` calls `AddLayerServices`, which registers infrastructure and the application. There is one database. Commands and queries use the same repositories.
 
 A caller sends one request object through `IMediator.Send`. MediatR finds the single handler for that type. Two pipeline behaviors run around the handler:
 
@@ -43,7 +43,7 @@ A caller sends one request object through `IMediator.Send`. MediatR finds the si
 
 `ScheduleReader` loads hours, exceptions, and occupying appointments for one doctor and date. `TimeSlotCalculator` turns those into slots. A slot starts at a working-window start and steps by the service duration. `Scheduled` and `Completed` appointments occupy time. `Cancelled` and `NoShow` do not. A day off removes the day. A blocked interval is cut out. Extra hours are added. Booking and rescheduling accept a start only when it is one of those slots and does not overlap another occupying appointment for that doctor.
 
-Service duration and the doctor who offers the service come from Facility through `IServiceCatalog`. This solution does not register an implementation yet. `GetAvailableTimeSlots`, `BookAppointment`, and `RescheduleAppointment` cannot run until Infrastructure provides that client. The other requests use only this database.
+Service duration and the doctor who offers the service come from Facility through `IServiceCatalog`. `FacilityServiceCatalog` calls `GET /Service/{id}` and keeps the service only when it is active. `GetAvailableTimeSlots`, `BookAppointment`, and `RescheduleAppointment` use that duration. The other requests use only this database.
 
 List queries use `PageNumber` starting at 0 and `PageSize` from 1 to 100. They return `PagedResult<T>`.
 
@@ -112,7 +112,19 @@ Column names match the C# property names. `AppointmentId` is unique so an appoin
 
 The executable web project. References Application and Infrastructure.
 
-`Program.cs` registers the application and infrastructure services and starts the host. There are no controllers, authentication, or Swagger endpoints yet. The process listens on `http://+:5096` in Docker and on the `http` launch profile at `http://localhost:5096`.
+| Folder | Contents |
+| --- | --- |
+| `Authorization` | `Policies` and `AppointmentAccess`. `ScheduleEditors` is Admin and Doctor. `AppointmentEditors` is Admin, Doctor, Receptionist, and Patient. `AppointmentAccess` limits only the Doctor and Patient roles |
+| `Controllers` | `Appointment`, `DoctorWorkingHours`, `ScheduleException`, `TimeSlot` |
+| `Extensions` | Keycloak JWT authentication, layer registration, Swagger, exception handler, middleware order |
+| `Middlewares` | `GlobalExceptionHandler` writes `ProblemDetails` |
+| `Options` | `KeycloakOptions` bound from the `Keycloak` section |
+
+`Program.cs` follows the Facility host: Serilog, JWT authentication, controllers, Swagger, HTTP logging, and the exception handler. A request must be authenticated. Schedule writes require `ScheduleEditors`. Appointment writes require `AppointmentEditors`. Appointment authorization stays in the API and checks only the `Doctor` and `Patient` roles. Any other role, including `Admin` and `Receptionist`, can read and change every appointment. A `Doctor` is allowed when `sub` equals that appointment's doctor id. A `Patient` is allowed when `sub` equals that appointment's patient id. A hidden appointment is reported as not found. No-show and complete stay with the doctor, so a patient who can see the appointment receives 403. Booking writes `sub` into `doctorId` for a doctor and into `patientId` for a patient. `GetAll` applies the same match as `OwnerDoctorId` or `OwnerPatientId`, which are not HTTP parameters. Handlers do not read the caller. Unexpected handler failures are logged and rethrown as `ServerException`. `NotFoundException`, `ConflictException`, `ForbiddenException`, and `ServerException` live in the domain and are mapped to problem responses by `GlobalExceptionHandler`. Reads of working hours, exceptions, and timeslots require an authenticated user. The token is read from the `Authorization` header, the `accessToken` cookie, or the `access_token` query. Realm roles `Admin`, `Receptionist`, `Doctor`, and `Patient` are mapped onto the `role` claim.
+
+`ValidationException` returns 400. `ConflictException` returns 400. `ForbiddenException` returns 403. `NotFoundException` returns 404. `ServerException` and any other exception return 500 with a generic detail. Swagger is available in Development at `/swagger`.
+
+The process listens on `http://+:5096` in Docker and on the `http` launch profile at `http://localhost:5096`. The image forwards `127.0.0.1:8080` to the `keycloak` container so `Keycloak:BaseUrl` can stay `http://localhost:8080`. Logs go to the MongoDB `appointments` collection.
 
 ## NuGet packages
 
@@ -121,13 +133,20 @@ The executable web project. References Application and Infrastructure.
 | Application | MediatR | 12.5.0 |
 | Application | FluentValidation | 12.2.0 |
 | Application | FluentValidation.DependencyInjectionExtensions | 12.2.0 |
+| Application | SharpGrip.FluentValidation.AutoValidation.Mvc | 2.0.0 |
+| Api | FluentValidation | 12.2.0 |
+| Api | Microsoft.AspNetCore.Authentication.JwtBearer | 10.0.14 |
+| Api | Microsoft.AspNetCore.OpenApi | 10.0.12 |
+| Api | Serilog.AspNetCore | 11.0.0 |
+| Api | Serilog.Sinks.MongoDB | 8.0.0 |
+| Api | Swashbuckle.AspNetCore | 10.2.3 |
 | Infrastructure | Dapper | 2.1.89 |
 | Infrastructure | Npgsql | 10.0.3 |
 | Infrastructure | Microsoft.Extensions.Configuration.Abstractions | 10.0.14 |
 | Infrastructure | Microsoft.Extensions.Configuration.UserSecrets | 10.0.14 |
 | Infrastructure | Microsoft.Extensions.Options.ConfigurationExtensions | 10.0.14 |
 
-Domain has no package references. The API project has no direct package references.
+Domain has no package references.
 
 ## Configuration
 
@@ -140,8 +159,14 @@ This service is started from the shared Compose stack in `InnoInfrastructure`. C
 | `AppointmentsDb__Database` | `APPOINTMENTS_DB` from `.env` |
 | `AppointmentsDb__Username` | `APPOINTMENTS_DB_USER` from `.env` |
 | `AppointmentsDb__Password` | `APPOINTMENTS_DB_PASSWORD` from `.env` |
+| `FacilityApi__BaseUrl` | `http://facility-api:5035` |
+| `Keycloak__BaseUrl` | `KEYCLOAK_BASE_URL` from `.env` |
+| `Keycloak__Realm` | `KEYCLOAK_REALM` from `.env` |
+| `Keycloak__Audience` | `KEYCLOAK_CLIENT_ID` from `.env` |
+| `Keycloak__RequireHttpsMetadata` | `false` |
+| `Serilog__WriteTo__0__Args__databaseUrl` | MongoDB URL for `logs-db` |
 
-ASP.NET Core maps `AppointmentsDb__Host` to `AppointmentsDb:Host`. The same `.env` values set `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` on the database container. Inside the Docker network the API uses host `appointments-db` and port `5432`. The published host port is `5436`.
+ASP.NET Core maps `AppointmentsDb__Host` to `AppointmentsDb:Host`. The same `.env` values set `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` on the database container. Inside the Docker network the API uses host `appointments-db` and port `5432`. The published host port is `5436`. `FacilityApi__BaseUrl` is the Facility service used to read an active service and its duration. Inside Compose that address is `http://facility-api:5035`.
 
 `001_init.sql` is mounted into `docker-entrypoint-initdb.d` and runs when the `appointments_db_data` volume is empty.
 
