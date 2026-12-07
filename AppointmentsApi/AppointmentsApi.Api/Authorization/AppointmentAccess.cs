@@ -22,26 +22,24 @@ public static class AppointmentAccess
         return isDoctor && subjectId == doctorId;
     }
 
-    public static (bool Allowed, Guid? OwnerDoctorId, Guid? OwnerPatientId) ListOwners(ClaimsPrincipal user)
+    public static (Guid? OwnerDoctorId, Guid? OwnerPatientId)? ListOwners(ClaimsPrincipal user)
     {
         if (!TryLimit(user, out var subjectId, out var isDoctor, out var isPatient))
-            return (true, null, null);
+            return (null, null);
 
         if (subjectId == Guid.Empty)
-            return (false, null, null);
+            return null;
 
-        Guid? ownerDoctorId = isDoctor ? subjectId : null;
-        Guid? ownerPatientId = isPatient ? subjectId : null;
-        return (ownerDoctorId is not null || ownerPatientId is not null, ownerDoctorId, ownerPatientId);
+        return (isDoctor ? subjectId : null, isPatient ? subjectId : null);
     }
 
-    public static BookAppointmentCommand LimitBooking(ClaimsPrincipal user, BookAppointmentCommand command)
+    public static CreateAppointmentCommand LimitCreate(ClaimsPrincipal user, CreateAppointmentCommand command)
     {
         if (!TryLimit(user, out var subjectId, out var isDoctor, out var isPatient))
             return command;
 
         if (subjectId == Guid.Empty)
-            throw new ForbiddenException("You cannot book this appointment.");
+            throw new ForbiddenException("You cannot create this appointment.");
 
         return command with
         {

@@ -17,58 +17,33 @@ public sealed class SchedulingCommandHandlers(
     IDoctorWorkingHoursRepository workingHours,
     IScheduleExceptionRepository scheduleExceptions,
     ILogger<SchedulingCommandHandlers> logger)
-    : IRequestHandler<CreateDoctorWorkingHoursCommand, WorkingHoursResponse>,
-        IRequestHandler<UpdateDoctorWorkingHoursCommand, WorkingHoursResponse>,
-        IRequestHandler<DeleteDoctorWorkingHoursCommand, Unit>,
+    : IRequestHandler<UpdateDoctorScheduleCommand, IReadOnlyList<WorkingHoursResponse>>,
         IRequestHandler<CreateScheduleExceptionCommand, ScheduleExceptionResponse>,
         IRequestHandler<UpdateScheduleExceptionCommand, ScheduleExceptionResponse>,
         IRequestHandler<DeleteScheduleExceptionCommand, Unit>
 {
-    public async Task<WorkingHoursResponse> Handle(CreateDoctorWorkingHoursCommand request, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<WorkingHoursResponse>> Handle(
+        UpdateDoctorScheduleCommand request,
+        CancellationToken cancellationToken)
     {
         try
         {
-            var entity = request.ToEntity(Guid.NewGuid());
-            await workingHours.AddAsync(entity, cancellationToken);
-            return entity.ToResponse();
+            var existing = await workingHours.GetAllAsync(
+                hours => hours.DoctorId == request.DoctorId,
+                0,
+                0,
+                cancellationToken);
+            await workingHours.RemoveRangeAsync(existing, cancellationToken);
+            var created = request.Windows
+                .Select(window => window.ToEntity(Guid.NewGuid(), request.DoctorId))
+                .ToList();
+            await workingHours.AddRangeAsync(created, cancellationToken);
+            return created.Select(hours => hours.ToResponse()).ToList();
         }
         catch (Exception exception) when (exception is not AppException)
         {
-            logger.LogError(exception, "Creating working hours failed.");
-            throw new ServerException("An error occurred while creating working hours.", exception);
-        }
-    }
-
-    public async Task<WorkingHoursResponse> Handle(UpdateDoctorWorkingHoursCommand request, CancellationToken cancellationToken)
-    {
-        try
-        {
-            _ = await workingHours.GetAsync(hours => hours.Id == request.Id, cancellationToken)
-                ?? throw new NotFoundException($"Working hours {request.Id} were not found.");
-            var entity = request.ToEntity();
-            await workingHours.UpdateAsync(entity, cancellationToken);
-            return entity.ToResponse();
-        }
-        catch (Exception exception) when (exception is not AppException)
-        {
-            logger.LogError(exception, "Updating working hours {WorkingHoursId} failed.", request.Id);
-            throw new ServerException("An error occurred while updating working hours.", exception);
-        }
-    }
-
-    public async Task<Unit> Handle(DeleteDoctorWorkingHoursCommand request, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var entity = await workingHours.GetAsync(hours => hours.Id == request.Id, cancellationToken)
-                ?? throw new NotFoundException($"Working hours {request.Id} were not found.");
-            await workingHours.RemoveAsync(entity, cancellationToken);
-            return Unit.Value;
-        }
-        catch (Exception exception) when (exception is not AppException)
-        {
-            logger.LogError(exception, "Deleting working hours {WorkingHoursId} failed.", request.Id);
-            throw new ServerException("An error occurred while deleting working hours.", exception);
+            logger.LogError(exception, "Updating the schedule for doctor {DoctorId} failed.", request.DoctorId);
+            throw new ServerException("An error occurred while updating the doctor schedule.", exception);
         }
     }
 
@@ -126,30 +101,21 @@ public sealed class SchedulingQueryHandlers(
     IDoctorWorkingHoursRepository workingHours,
     IScheduleExceptionRepository scheduleExceptions,
     ILogger<SchedulingQueryHandlers> logger)
-    : IRequestHandler<GetDoctorWorkingHoursQuery, PagedResult<WorkingHoursResponse>>,
+    : IRequestHandler<GetDoctorScheduleQuery, IReadOnlyList<WorkingHoursResponse>>,
         IRequestHandler<GetScheduleExceptionsQuery, PagedResult<ScheduleExceptionResponse>>,
         IRequestHandler<GetAvailableTimeSlotsQuery, IReadOnlyList<TimeSlotResponse>>
 {
-    public async Task<PagedResult<WorkingHoursResponse>> Handle(GetDoctorWorkingHoursQuery request, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<WorkingHoursResponse>> Handle(GetDoctorScheduleQuery request, CancellationToken cancellationToken)
     {
         try
         {
-            var totalCount = await workingHours.CountAsync(hours => hours.DoctorId == request.DoctorId, cancellationToken);
-            var items = await workingHours.GetAllAsync(
-                hours => hours.DoctorId == request.DoctorId,
-                request.PageNumber,
-                request.PageSize,
-                cancellationToken);
-            return PagedResult<WorkingHoursResponse>.Create(
-                request.PageNumber,
-                request.PageSize,
-                totalCount,
-                items.Select(hours => hours.ToResponse()).ToList());
+            var items = await workingHours.GetAllAsync(SchedulePredicate(request.DoctorId), 0, 0, cancellationToken);
+            return items.Select(hours => hours.ToResponse()).ToList();
         }
         catch (Exception exception) when (exception is not AppException)
         {
-            logger.LogError(exception, "Loading working hours failed.");
-            throw new ServerException("An error occurred while loading working hours.", exception);
+            logger.LogError(exception, "Loading doctor schedules failed.");
+            throw new ServerException("An error occurred while loading doctor schedules.", exception);
         }
     }
 
@@ -191,6 +157,14 @@ public sealed class SchedulingQueryHandlers(
             logger.LogError(exception, "Loading time slots failed.");
             throw new ServerException("An error occurred while loading time slots.", exception);
         }
+    }
+
+    private static Expression<Func<DoctorWorkingHoursEntity, bool>> SchedulePredicate(Guid? doctorId)
+    {
+        if (doctorId is Guid id)
+            return hours => hours.DoctorId == id;
+
+        return hours => hours.DoctorId == hours.DoctorId;
     }
 
     private static Expression<Func<ScheduleExceptionEntity, bool>> BuildPredicate(GetScheduleExceptionsQuery request)

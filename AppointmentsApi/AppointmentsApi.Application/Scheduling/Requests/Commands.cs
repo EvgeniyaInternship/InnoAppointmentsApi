@@ -6,20 +6,11 @@ using MediatR;
 
 namespace AppointmentsApi.Application.Scheduling.Requests;
 
-public sealed record CreateDoctorWorkingHoursCommand(
-    Guid DoctorId,
-    DayOfWeek DayOfWeek,
-    TimeOnly StartTime,
-    TimeOnly EndTime) : ICommand<WorkingHoursResponse>;
+public sealed record DoctorScheduleWindow(DayOfWeek DayOfWeek, TimeOnly StartTime, TimeOnly EndTime);
 
-public sealed record UpdateDoctorWorkingHoursCommand(
-    Guid Id,
+public sealed record UpdateDoctorScheduleCommand(
     Guid DoctorId,
-    DayOfWeek DayOfWeek,
-    TimeOnly StartTime,
-    TimeOnly EndTime) : ICommand<WorkingHoursResponse>;
-
-public sealed record DeleteDoctorWorkingHoursCommand(Guid Id) : ICommand<Unit>;
+    IReadOnlyList<DoctorScheduleWindow> Windows) : ICommand<IReadOnlyList<WorkingHoursResponse>>;
 
 public sealed record CreateScheduleExceptionCommand(
     Guid DoctorId,

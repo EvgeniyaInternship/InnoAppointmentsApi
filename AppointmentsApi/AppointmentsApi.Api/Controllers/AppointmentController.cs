@@ -34,11 +34,11 @@ public sealed class AppointmentController(ISender sender) : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetAll([FromQuery] AppointmentListRequest request, CancellationToken cancellationToken)
     {
-        var (allowed, ownerDoctorId, ownerPatientId) = AppointmentAccess.ListOwners(User);
-        if (!allowed)
+        var owners = AppointmentAccess.ListOwners(User);
+        if (owners is null)
             return Ok(PagedResult<AppointmentResponse>.Create(request.PageNumber, request.PageSize, 0, []));
 
-        var appointments = await sender.Send(request.ToQuery(ownerDoctorId, ownerPatientId), cancellationToken);
+        var appointments = await sender.Send(request.ToQuery(owners.Value.OwnerDoctorId, owners.Value.OwnerPatientId), cancellationToken);
         return Ok(appointments);
     }
 
@@ -57,90 +57,36 @@ public sealed class AppointmentController(ISender sender) : ControllerBase
         return Ok(result);
     }
 
-    [Authorize(Policy = Policies.AppointmentEditors)]
+    [Authorize]
     [HttpPost]
     [ProducesResponseType(typeof(AppointmentResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Book([FromBody] BookAppointmentCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromBody] CreateAppointmentCommand command, CancellationToken cancellationToken)
     {
-        command = AppointmentAccess.LimitBooking(User, command);
+        command = AppointmentAccess.LimitCreate(User, command);
         var appointment = await sender.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { appointmentId = appointment.Id }, appointment);
     }
 
-    [Authorize(Policy = Policies.AppointmentEditors)]
-    [HttpPut("reschedule")]
-    [ProducesResponseType(typeof(AppointmentResponse), StatusCodes.Status200OK)]
+    [Authorize]
+    [HttpPut]
+    [ProducesResponseType(typeof(AppointmentUpdateResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Reschedule([FromBody] RescheduleAppointmentCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update([FromBody] UpdateAppointmentCommand command, CancellationToken cancellationToken)
     {
-        var current = await sender.Send(new GetAppointmentByIdQuery(command.AppointmentId), cancellationToken);
+        var current = await sender.Send(new GetAppointmentByIdQuery(command.Id), cancellationToken);
         if (!AppointmentAccess.CanView(User, current.DoctorId, current.PatientId))
-            throw new NotFoundException($"Appointment {command.AppointmentId} was not found.");
-
-        var appointment = await sender.Send(command, cancellationToken);
-        return Ok(appointment);
-    }
-
-    [Authorize(Policy = Policies.AppointmentEditors)]
-    [HttpPost("cancel")]
-    [ProducesResponseType(typeof(AppointmentResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Cancel([FromBody] CancelAppointmentCommand command, CancellationToken cancellationToken)
-    {
-        var current = await sender.Send(new GetAppointmentByIdQuery(command.AppointmentId), cancellationToken);
-        if (!AppointmentAccess.CanView(User, current.DoctorId, current.PatientId))
-            throw new NotFoundException($"Appointment {command.AppointmentId} was not found.");
-
-        var appointment = await sender.Send(command, cancellationToken);
-        return Ok(appointment);
-    }
-
-    [Authorize(Policy = Policies.AppointmentEditors)]
-    [HttpPost("no-show")]
-    [ProducesResponseType(typeof(AppointmentResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> MarkNoShow([FromBody] MarkNoShowCommand command, CancellationToken cancellationToken)
-    {
-        var current = await sender.Send(new GetAppointmentByIdQuery(command.AppointmentId), cancellationToken);
-        if (!AppointmentAccess.CanView(User, current.DoctorId, current.PatientId))
-            throw new NotFoundException($"Appointment {command.AppointmentId} was not found.");
+            throw new NotFoundException($"Appointment {command.Id} was not found.");
 
         if (!AppointmentAccess.CanTreat(User, current.DoctorId))
             throw new ForbiddenException("You cannot change this appointment.");
 
-        var appointment = await sender.Send(command, cancellationToken);
-        return Ok(appointment);
-    }
-
-    [Authorize(Policy = Policies.AppointmentEditors)]
-    [HttpPost("complete")]
-    [ProducesResponseType(typeof(CompleteAppointmentResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Complete([FromBody] CompleteAppointmentCommand command, CancellationToken cancellationToken)
-    {
-        var current = await sender.Send(new GetAppointmentByIdQuery(command.AppointmentId), cancellationToken);
-        if (!AppointmentAccess.CanView(User, current.DoctorId, current.PatientId))
-            throw new NotFoundException($"Appointment {command.AppointmentId} was not found.");
-
-        if (!AppointmentAccess.CanTreat(User, current.DoctorId))
-            throw new ForbiddenException("You cannot change this appointment.");
-
-        var result = await sender.Send(command, cancellationToken);
-        return Ok(result);
+        var updated = await sender.Send(command, cancellationToken);
+        return Ok(updated);
     }
 }

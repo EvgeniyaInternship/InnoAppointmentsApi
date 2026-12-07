@@ -16,27 +16,15 @@ public static class DoctorWorkingHoursMappingExtensions
             entity.EndTime);
     }
 
-    public static DoctorWorkingHoursEntity ToEntity(this CreateDoctorWorkingHoursCommand command, Guid id)
+    public static DoctorWorkingHoursEntity ToEntity(this DoctorScheduleWindow window, Guid id, Guid doctorId)
     {
         return new DoctorWorkingHoursEntity
         {
             Id = id,
-            DoctorId = command.DoctorId,
-            DayOfWeek = command.DayOfWeek,
-            StartTime = command.StartTime,
-            EndTime = command.EndTime
-        };
-    }
-
-    public static DoctorWorkingHoursEntity ToEntity(this UpdateDoctorWorkingHoursCommand command)
-    {
-        return new DoctorWorkingHoursEntity
-        {
-            Id = command.Id,
-            DoctorId = command.DoctorId,
-            DayOfWeek = command.DayOfWeek,
-            StartTime = command.StartTime,
-            EndTime = command.EndTime
+            DoctorId = doctorId,
+            DayOfWeek = window.DayOfWeek,
+            StartTime = window.StartTime,
+            EndTime = window.EndTime
         };
     }
 }

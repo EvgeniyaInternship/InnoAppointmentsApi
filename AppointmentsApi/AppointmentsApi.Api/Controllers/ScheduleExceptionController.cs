@@ -23,7 +23,7 @@ public sealed class ScheduleExceptionController(ISender sender) : ControllerBase
         return Ok(exceptions);
     }
 
-    [Authorize(Policy = Policies.ScheduleEditors)]
+    [Authorize(Roles = Policies.Admin + "," + Policies.Receptionist + "," + Policies.Doctor)]
     [HttpPost]
     [ProducesResponseType(typeof(ScheduleExceptionResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -34,7 +34,7 @@ public sealed class ScheduleExceptionController(ISender sender) : ControllerBase
         return StatusCode(StatusCodes.Status201Created, exception);
     }
 
-    [Authorize(Policy = Policies.ScheduleEditors)]
+    [Authorize(Roles = Policies.Admin + "," + Policies.Receptionist + "," + Policies.Doctor)]
     [HttpPut]
     [ProducesResponseType(typeof(ScheduleExceptionResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -46,7 +46,7 @@ public sealed class ScheduleExceptionController(ISender sender) : ControllerBase
         return Ok(exception);
     }
 
-    [Authorize(Policy = Policies.ScheduleEditors)]
+    [Authorize(Roles = Policies.Admin + "," + Policies.Receptionist + "," + Policies.Doctor)]
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

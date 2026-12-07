@@ -16,6 +16,9 @@ public interface IAppointmentResultRepository
     Task AddRangeAsync(IEnumerable<AppointmentResultEntity> entities, CancellationToken cancellationToken = default);
     Task UpdateAsync(AppointmentResultEntity entity, CancellationToken cancellationToken = default);
     Task UpdateRangeAsync(IEnumerable<AppointmentResultEntity> entities, CancellationToken cancellationToken = default);
+    Task<IReadOnlyCollection<Guid>> ListAppointmentIdsAsync(
+        IReadOnlyCollection<Guid> appointmentIds,
+        CancellationToken cancellationToken = default);
     Task RemoveAsync(AppointmentResultEntity entity, CancellationToken cancellationToken = default);
     Task RemoveRangeAsync(IEnumerable<AppointmentResultEntity> entities, CancellationToken cancellationToken = default);
 }

@@ -15,15 +15,18 @@ public static class AppointmentResultMappingExtensions
             entity.Recommendations);
     }
 
-    public static AppointmentResultEntity ToEntity(this CompleteAppointmentCommand command, Guid id, Guid appointmentId)
+    public static AppointmentResultEntity ToEntity(
+        this UpdateAppointmentCommand command,
+        Guid id,
+        Guid appointmentId)
     {
         return new AppointmentResultEntity
         {
             Id = id,
             AppointmentId = appointmentId,
-            Title = command.Title,
-            Description = command.Description,
-            Recommendations = command.Recommendations
+            Title = command.Title ?? string.Empty,
+            Description = command.Description ?? string.Empty,
+            Recommendations = command.Recommendations ?? string.Empty
         };
     }
 }
