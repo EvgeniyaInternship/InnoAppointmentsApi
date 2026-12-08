@@ -126,6 +126,7 @@ public sealed class SchedulingQueryHandlers(
     ILogger<SchedulingQueryHandlers> logger)
     : IRequestHandler<GetDoctorScheduleQuery, IReadOnlyList<WorkingHoursResponse>>,
         IRequestHandler<GetScheduleExceptionsQuery, PagedResult<ScheduleExceptionResponse>>,
+        IRequestHandler<GetScheduleExceptionQuery, ScheduleExceptionResponse>,
         IRequestHandler<GetAvailableTimeSlotsQuery, IReadOnlyList<TimeSlotResponse>>
 {
     public async Task<IReadOnlyList<WorkingHoursResponse>> Handle(GetDoctorScheduleQuery request, CancellationToken cancellationToken)
@@ -161,6 +162,21 @@ public sealed class SchedulingQueryHandlers(
         {
             logger.LogError(exception, "Loading schedule exceptions failed.");
             throw new ServerException("An error occurred while loading schedule exceptions.", exception);
+        }
+    }
+
+    public async Task<ScheduleExceptionResponse> Handle(GetScheduleExceptionQuery request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var exception = await scheduleExceptions.GetAsync(item => item.Id == request.Id, cancellationToken)
+                ?? throw new NotFoundException($"Schedule exception {request.Id} was not found.");
+            return exception.ToResponse();
+        }
+        catch (Exception exception) when (exception is not AppException)
+        {
+            logger.LogError(exception, "Loading schedule exception {ScheduleExceptionId} failed.", request.Id);
+            throw new ServerException("An error occurred while loading the schedule exception.", exception);
         }
     }
 

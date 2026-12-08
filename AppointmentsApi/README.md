@@ -115,7 +115,7 @@ The executable web project. References Application and Infrastructure.
 | Folder | Contents |
 | --- | --- |
 | `Authorization` | `Policies` holds the role names. `AppointmentAccess` limits only the Doctor and Patient roles |
-| `Controllers` | `Appointment`, `DoctorSchedule`, `ScheduleException`, `TimeSlot` |
+| `Controllers` | `Appointment`, `Schedule`, `TimeSlot` |
 | `Extensions` | Keycloak JWT authentication, layer registration, Swagger, exception handler, middleware order |
 | `Middlewares` | `GlobalExceptionHandler` writes `ProblemDetails` |
 | `Options` | `KeycloakOptions` bound from the `Keycloak` section |

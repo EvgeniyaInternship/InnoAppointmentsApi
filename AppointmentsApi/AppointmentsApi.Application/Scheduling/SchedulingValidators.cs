@@ -70,6 +70,14 @@ public static class SchedulingValidators
         }
     }
 
+    public sealed class GetException : AbstractValidator<GetScheduleExceptionQuery>
+    {
+        public GetException()
+        {
+            RuleFor(query => query.Id).NotEmpty();
+        }
+    }
+
     public sealed class GetExceptions : AbstractValidator<GetScheduleExceptionsQuery>
     {
         public GetExceptions()

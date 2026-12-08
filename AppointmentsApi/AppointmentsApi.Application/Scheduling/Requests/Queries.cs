@@ -11,5 +11,7 @@ public sealed record GetDoctorScheduleQuery(Guid? DoctorId) : IQuery<IReadOnlyLi
 public sealed record GetScheduleExceptionsQuery(Guid DoctorId, DateOnly? Date, int PageNumber = 0, int PageSize = 10)
     : IQuery<PagedResult<ScheduleExceptionResponse>>;
 
+public sealed record GetScheduleExceptionQuery(Guid Id) : IQuery<ScheduleExceptionResponse>;
+
 public sealed record GetAvailableTimeSlotsQuery(Guid DoctorId, Guid ServiceId, DateOnly Date)
     : IQuery<IReadOnlyList<TimeSlotResponse>>;
