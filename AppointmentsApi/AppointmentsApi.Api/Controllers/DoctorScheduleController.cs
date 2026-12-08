@@ -22,7 +22,7 @@ public sealed class DoctorScheduleController(ISender sender) : ControllerBase
         return Ok(schedule);
     }
 
-    [Authorize(Roles = Policies.Admin + "," + Policies.Receptionist + "," + Policies.Doctor)]
+    [Authorize(Policy = Policies.ScheduleEditors)]
     [HttpPut]
     [ProducesResponseType(typeof(IReadOnlyList<WorkingHoursResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -31,5 +31,17 @@ public sealed class DoctorScheduleController(ISender sender) : ControllerBase
     {
         var schedule = await sender.Send(command, cancellationToken);
         return Ok(schedule);
+    }
+
+    [Authorize(Policy = Policies.ScheduleEditors)]
+    [HttpDelete]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Delete([FromQuery] Guid doctorId, CancellationToken cancellationToken)
+    {
+        await sender.Send(new DeleteDoctorScheduleCommand(doctorId), cancellationToken);
+        return NoContent();
     }
 }

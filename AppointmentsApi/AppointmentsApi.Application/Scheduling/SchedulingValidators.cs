@@ -21,6 +21,14 @@ public static class SchedulingValidators
         }
     }
 
+    public sealed class DeleteSchedule : AbstractValidator<DeleteDoctorScheduleCommand>
+    {
+        public DeleteSchedule()
+        {
+            RuleFor(command => command.DoctorId).NotEmpty();
+        }
+    }
+
     public sealed class GetSchedule : AbstractValidator<GetDoctorScheduleQuery>
     {
         public GetSchedule()

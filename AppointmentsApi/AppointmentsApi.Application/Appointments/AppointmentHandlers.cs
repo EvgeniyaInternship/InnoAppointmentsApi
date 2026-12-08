@@ -19,7 +19,8 @@ public sealed class AppointmentCommandHandlers(
     IAppointmentResultRepository results,
     ILogger<AppointmentCommandHandlers> logger)
     : IRequestHandler<CreateAppointmentCommand, AppointmentResponse>,
-        IRequestHandler<UpdateAppointmentCommand, AppointmentUpdateResponse>
+        IRequestHandler<UpdateAppointmentCommand, AppointmentUpdateResponse>,
+        IRequestHandler<DeleteAppointmentCommand, Unit>
 {
     public async Task<AppointmentResponse> Handle(CreateAppointmentCommand request, CancellationToken cancellationToken)
     {
@@ -83,6 +84,25 @@ public sealed class AppointmentCommandHandlers(
         {
             logger.LogError(exception, "Updating appointment {AppointmentId} failed.", request.Id);
             throw new ServerException("An error occurred while updating the appointment.", exception);
+        }
+    }
+
+    public async Task<Unit> Handle(DeleteAppointmentCommand request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var appointment = await RequireAsync(request.Id, cancellationToken);
+            var result = await results.GetAsync(item => item.AppointmentId == appointment.Id, cancellationToken);
+            if (result is not null)
+                await results.RemoveAsync(result, cancellationToken);
+
+            await appointments.RemoveAsync(appointment, cancellationToken);
+            return Unit.Value;
+        }
+        catch (Exception exception) when (exception is not AppException)
+        {
+            logger.LogError(exception, "Deleting appointment {AppointmentId} failed.", request.Id);
+            throw new ServerException("An error occurred while deleting the appointment.", exception);
         }
     }
 

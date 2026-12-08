@@ -1,5 +1,6 @@
 using AppointmentsApi.Application.Common.Abstractions;
 using AppointmentsApi.Domain.Enum;
+using MediatR;
 
 namespace AppointmentsApi.Application.Appointments.Requests;
 
@@ -16,3 +17,5 @@ public sealed record UpdateAppointmentCommand(
     string? Title,
     string? Description,
     string? Recommendations) : ICommand<AppointmentUpdateResponse>;
+
+public sealed record DeleteAppointmentCommand(Guid Id) : ICommand<Unit>;

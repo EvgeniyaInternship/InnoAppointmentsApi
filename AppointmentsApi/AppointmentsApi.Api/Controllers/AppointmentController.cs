@@ -89,4 +89,23 @@ public sealed class AppointmentController(ISender sender) : ControllerBase
         var updated = await sender.Send(command, cancellationToken);
         return Ok(updated);
     }
+
+    [Authorize(Policy = Policies.ScheduleEditors)]
+    [HttpDelete("{appointmentId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Delete([FromRoute] Guid appointmentId, CancellationToken cancellationToken)
+    {
+        var current = await sender.Send(new GetAppointmentByIdQuery(appointmentId), cancellationToken);
+        if (!AppointmentAccess.CanView(User, current.DoctorId, current.PatientId))
+            throw new NotFoundException($"Appointment {appointmentId} was not found.");
+
+        if (!AppointmentAccess.CanTreat(User, current.DoctorId))
+            throw new ForbiddenException("You cannot change this appointment.");
+
+        await sender.Send(new DeleteAppointmentCommand(appointmentId), cancellationToken);
+        return NoContent();
+    }
 }

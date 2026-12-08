@@ -37,6 +37,14 @@ public static class AppointmentValidators
         }
     }
 
+    public sealed class Delete : AbstractValidator<DeleteAppointmentCommand>
+    {
+        public Delete()
+        {
+            RuleFor(command => command.Id).NotEmpty();
+        }
+    }
+
     public sealed class GetById : AbstractValidator<GetAppointmentByIdQuery>
     {
         public GetById()

@@ -18,6 +18,7 @@ public sealed class SchedulingCommandHandlers(
     IScheduleExceptionRepository scheduleExceptions,
     ILogger<SchedulingCommandHandlers> logger)
     : IRequestHandler<UpdateDoctorScheduleCommand, IReadOnlyList<WorkingHoursResponse>>,
+        IRequestHandler<DeleteDoctorScheduleCommand, Unit>,
         IRequestHandler<CreateScheduleExceptionCommand, ScheduleExceptionResponse>,
         IRequestHandler<UpdateScheduleExceptionCommand, ScheduleExceptionResponse>,
         IRequestHandler<DeleteScheduleExceptionCommand, Unit>
@@ -44,6 +45,28 @@ public sealed class SchedulingCommandHandlers(
         {
             logger.LogError(exception, "Updating the schedule for doctor {DoctorId} failed.", request.DoctorId);
             throw new ServerException("An error occurred while updating the doctor schedule.", exception);
+        }
+    }
+
+    public async Task<Unit> Handle(DeleteDoctorScheduleCommand request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var existing = (await workingHours.GetAllAsync(
+                hours => hours.DoctorId == request.DoctorId,
+                0,
+                0,
+                cancellationToken)).ToList();
+            if (existing.Count == 0)
+                throw new NotFoundException($"Doctor {request.DoctorId} has no schedule.");
+
+            await workingHours.RemoveRangeAsync(existing, cancellationToken);
+            return Unit.Value;
+        }
+        catch (Exception exception) when (exception is not AppException)
+        {
+            logger.LogError(exception, "Deleting the schedule for doctor {DoctorId} failed.", request.DoctorId);
+            throw new ServerException("An error occurred while deleting the doctor schedule.", exception);
         }
     }
 

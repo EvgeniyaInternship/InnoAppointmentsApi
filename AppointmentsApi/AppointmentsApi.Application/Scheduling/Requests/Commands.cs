@@ -12,6 +12,8 @@ public sealed record UpdateDoctorScheduleCommand(
     Guid DoctorId,
     IReadOnlyList<DoctorScheduleWindow> Windows) : ICommand<IReadOnlyList<WorkingHoursResponse>>;
 
+public sealed record DeleteDoctorScheduleCommand(Guid DoctorId) : ICommand<Unit>;
+
 public sealed record CreateScheduleExceptionCommand(
     Guid DoctorId,
     DateOnly Date,
