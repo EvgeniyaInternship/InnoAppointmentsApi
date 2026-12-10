@@ -6,7 +6,7 @@ namespace AppointmentsApi.Application.Appointments.Mappings;
 
 public static class AppointmentMappingExtensions
 {
-    public static AppointmentResponse ToResponse(this AppointmentEntity entity)
+    public static AppointmentResponse ToResponse(this AppointmentEntity entity, bool hasResult)
     {
         return new AppointmentResponse(
             entity.Id,
@@ -17,11 +17,12 @@ public static class AppointmentMappingExtensions
             entity.EndsAt,
             entity.Status,
             entity.CreatedAt,
-            entity.UpdatedAt);
+            entity.UpdatedAt,
+            hasResult);
     }
 
     public static AppointmentEntity ToEntity(
-        this BookAppointmentCommand command,
+        this CreateAppointmentCommand command,
         Guid id,
         DateTime startsAt,
         DateTime endsAt,

@@ -141,6 +141,28 @@ public sealed class AppointmentResultRepository(NpgsqlConnectionFactory connecti
             cancellationToken);
     }
 
+    public async Task<IReadOnlyCollection<Guid>> ListAppointmentIdsAsync(
+        IReadOnlyCollection<Guid> appointmentIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (appointmentIds.Count == 0)
+            return [];
+
+        var rows = await DbSession.ExecuteAsync(
+            connectionFactory,
+            (connection, transaction, token) => connection.QueryAsync<Guid>(new CommandDefinition(
+                """
+                SELECT "AppointmentId"
+                FROM "AppointmentResults"
+                WHERE "AppointmentId" = ANY(@appointmentIds)
+                """,
+                new { appointmentIds = appointmentIds.ToArray() },
+                transaction,
+                cancellationToken: token)),
+            cancellationToken);
+        return rows.ToArray();
+    }
+
     public async Task RemoveAsync(AppointmentResultEntity entity, CancellationToken cancellationToken = default)
     {
         await DbSession.ExecuteAsync(

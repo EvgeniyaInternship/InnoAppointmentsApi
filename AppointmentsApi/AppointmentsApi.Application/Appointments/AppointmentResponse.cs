@@ -11,6 +11,9 @@ public sealed record AppointmentResponse(
     DateTime EndsAt,
     AppointmentStatus Status,
     DateTime CreatedAt,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    bool HasResult);
 
-public sealed record CompleteAppointmentResponse(AppointmentResponse Appointment, AppointmentResultResponse Result);
+public sealed record AppointmentUpdateResponse(
+    AppointmentResponse Appointment,
+    AppointmentResultResponse? Result);

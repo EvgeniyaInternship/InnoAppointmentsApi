@@ -5,9 +5,9 @@ namespace AppointmentsApi.Application.Appointments;
 
 public static class AppointmentValidators
 {
-    public sealed class Book : AbstractValidator<BookAppointmentCommand>
+    public sealed class Create : AbstractValidator<CreateAppointmentCommand>
     {
-        public Book()
+        public Create()
         {
             RuleFor(command => command.DoctorId).NotEmpty();
             RuleFor(command => command.PatientId).NotEmpty();
@@ -16,39 +16,32 @@ public static class AppointmentValidators
         }
     }
 
-    public sealed class Reschedule : AbstractValidator<RescheduleAppointmentCommand>
+    public sealed class Update : AbstractValidator<UpdateAppointmentCommand>
     {
-        public Reschedule()
+        public Update()
         {
-            RuleFor(command => command.AppointmentId).NotEmpty();
-            RuleFor(command => command.StartsAt).Must(startsAt => startsAt != default);
+            RuleFor(command => command.Id).NotEmpty();
+            RuleFor(command => command.Status).IsInEnum().When(command => command.Status is not null);
+            RuleFor(command => command.StartsAt).Must(startsAt => startsAt != default).When(command => command.StartsAt is not null);
+            RuleFor(command => command.Title).NotEmpty().When(HasResult);
+            RuleFor(command => command.Description).NotEmpty().When(HasResult);
+            RuleFor(command => command.Recommendations).NotEmpty().When(HasResult);
+            RuleFor(command => command)
+                .Must(command => command.StartsAt is not null || command.Status is not null || HasResult(command))
+                .WithMessage("Provide a start time, a status, or a result.");
+        }
+
+        private static bool HasResult(UpdateAppointmentCommand command)
+        {
+            return command.Title is not null || command.Description is not null || command.Recommendations is not null;
         }
     }
 
-    public sealed class Cancel : AbstractValidator<CancelAppointmentCommand>
+    public sealed class Delete : AbstractValidator<DeleteAppointmentCommand>
     {
-        public Cancel()
+        public Delete()
         {
-            RuleFor(command => command.AppointmentId).NotEmpty();
-        }
-    }
-
-    public sealed class MarkNoShow : AbstractValidator<MarkNoShowCommand>
-    {
-        public MarkNoShow()
-        {
-            RuleFor(command => command.AppointmentId).NotEmpty();
-        }
-    }
-
-    public sealed class Complete : AbstractValidator<CompleteAppointmentCommand>
-    {
-        public Complete()
-        {
-            RuleFor(command => command.AppointmentId).NotEmpty();
-            RuleFor(command => command.Title).NotEmpty();
-            RuleFor(command => command.Description).NotEmpty();
-            RuleFor(command => command.Recommendations).NotEmpty();
+            RuleFor(command => command.Id).NotEmpty();
         }
     }
 

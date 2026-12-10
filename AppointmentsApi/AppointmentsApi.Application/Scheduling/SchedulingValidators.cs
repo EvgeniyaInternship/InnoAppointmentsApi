@@ -6,44 +6,34 @@ namespace AppointmentsApi.Application.Scheduling;
 
 public static class SchedulingValidators
 {
-    public sealed class CreateWorkingHours : AbstractValidator<CreateDoctorWorkingHoursCommand>
+    public sealed class UpdateSchedule : AbstractValidator<UpdateDoctorScheduleCommand>
     {
-        public CreateWorkingHours()
+        public UpdateSchedule()
         {
             RuleFor(command => command.DoctorId).NotEmpty();
-            RuleFor(command => command.DayOfWeek).IsInEnum();
-            RuleFor(command => command).Must(command => command.StartTime < command.EndTime)
-                .WithMessage("StartTime must be before EndTime.");
+            RuleFor(command => command.Windows).NotNull();
+            RuleForEach(command => command.Windows).ChildRules(window =>
+            {
+                window.RuleFor(item => item.DayOfWeek).IsInEnum();
+                window.RuleFor(item => item).Must(item => item.StartTime < item.EndTime)
+                    .WithMessage("StartTime must be before EndTime.");
+            });
         }
     }
 
-    public sealed class UpdateWorkingHours : AbstractValidator<UpdateDoctorWorkingHoursCommand>
+    public sealed class DeleteSchedule : AbstractValidator<DeleteDoctorScheduleCommand>
     {
-        public UpdateWorkingHours()
+        public DeleteSchedule()
         {
-            RuleFor(command => command.Id).NotEmpty();
             RuleFor(command => command.DoctorId).NotEmpty();
-            RuleFor(command => command.DayOfWeek).IsInEnum();
-            RuleFor(command => command).Must(command => command.StartTime < command.EndTime)
-                .WithMessage("StartTime must be before EndTime.");
         }
     }
 
-    public sealed class DeleteWorkingHours : AbstractValidator<DeleteDoctorWorkingHoursCommand>
+    public sealed class GetSchedule : AbstractValidator<GetDoctorScheduleQuery>
     {
-        public DeleteWorkingHours()
+        public GetSchedule()
         {
-            RuleFor(command => command.Id).NotEmpty();
-        }
-    }
-
-    public sealed class GetWorkingHours : AbstractValidator<GetDoctorWorkingHoursQuery>
-    {
-        public GetWorkingHours()
-        {
-            RuleFor(query => query.DoctorId).NotEmpty();
-            RuleFor(query => query.PageNumber).GreaterThanOrEqualTo(0);
-            RuleFor(query => query.PageSize).InclusiveBetween(1, 100);
+            RuleFor(query => query.DoctorId).NotEmpty().When(query => query.DoctorId is not null);
         }
     }
 
@@ -77,6 +67,14 @@ public static class SchedulingValidators
         public DeleteException()
         {
             RuleFor(command => command.Id).NotEmpty();
+        }
+    }
+
+    public sealed class GetException : AbstractValidator<GetScheduleExceptionQuery>
+    {
+        public GetException()
+        {
+            RuleFor(query => query.Id).NotEmpty();
         }
     }
 
